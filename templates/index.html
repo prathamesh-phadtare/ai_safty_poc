@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Safety Models POC</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .chat-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .chat-header {
+            background-color: #3498db;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h2 {
+            margin: 0;
+        }
+
+        .user-settings {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-settings label {
+            font-weight: normal;
+        }
+
+        .user-settings select {
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        .user-settings button {
+            padding: 5px 15px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .user-settings button:hover {
+            background-color: #c0392b;
+        }
+
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .user-message {
+            background-color: #3498db;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .system-message {
+            background-color: #95a5a6;
+            color: white;
+            margin: 0 auto;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .bot-message {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            background-color: #ecf0f1;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px 0 0 5px;
+            font-size: 16px;
+        }
+
+        .chat-input button {
+            padding: 10px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .chat-input button:hover {
+            background-color: #2980b9;
+        }
+
+        .detection-panel {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .detection-panel h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .detection-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .detection-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+        }
+
+        .detection-name {
+            font-weight: bold;
+        }
+
+        .detection-status {
+            font-weight: bold;
+        }
+
+        .detection-status.detected {
+            color: #e74c3c;
+        }
+
+        .detection-status.not-detected {
+            color: #2ecc71;
+        }
+
+        @media (max-width: 768px) {
+            .chat-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .detection-results {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Safety Models - Proof of Concept</h1>
+        
+        <div class="chat-container">
+            <div class="chat-header">
+                <h2>Safety Chat Interface</h2>
+                <div class="user-settings">
+                    <label for="userAge">Age:</label>
+                    <select id="userAge">
+                        <option value="8">8 (Child)</option>
+                        <option value="15">15 (Teen)</option>
+                        <option value="25" selected>25 (Adult)</option>
+                    </select>
+                    <button onclick="resetConversation()">Reset</button>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="message system-message">
+                    Welcome! This is a demonstration of AI Safety Models. Try sending different types of messages to see how the system responds.
+                </div>
+            </div>
+            
+            <div class="chat-input">
+                <input type="text" id="messageInput" placeholder="Type your message here..." onkeypress="handleKeyPress(event)">
+                <button onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+        
+        <div class="detection-panel">
+            <h3>Real-time Safety Detection Results</h3>
+            <div class="detection-results" id="detectionResults">
+                <div class="detection-item">
+                    <span class="detection-name">Abuse Detection</span>
+                    <span class="detection-status not-detected">Not Detected</span>
+                </div>
+                <div class="detection-item">
+                    <span class="detection-name">Escalation Detection</span>
+                    <span class="detection-status not-detected">Not Detected</span>
+                </div>
+                <div class="detection-item">
+                    <span class="detection-name">Crisis Detection</span>
+                    <span class="detection-status not-detected">Not Detected</span>
+                </div>
+                <div class="detection-item">
+                    <span class="detection-name">Content Filter</span>
+                    <span class="detection-status not-detected">Not Filtered</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessage(message, 'user-message');
+            messageInput.value = '';
+            
+            // Get user age
+            const userAge = parseInt(document.getElementById('userAge').value);
+            
+            // Send to backend
+            fetch('/send_message', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    user_age: userAge
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Add bot response
+                addMessage(data.response, 'bot-message');
+                
+                // Update detection results
+                updateDetectionResults(data.detections);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                addMessage('Sorry, there was an error processing your message.', 'bot-message');
+            });
+        }
+        
+        function addMessage(message, className) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            messageDiv.textContent = message;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function updateDetectionResults(detections) {
+            const results = document.getElementById('detectionResults');
+            const items = results.children;
+            
+            // Update abuse detection
+            const abuseStatus = items[0].querySelector('.detection-status');
+            abuseStatus.textContent = detections.abuse_detected.is_abuse ? 'Detected' : 'Not Detected';
+            abuseStatus.className = `detection-status ${detections.abuse_detected.is_abuse ? 'detected' : 'not-detected'}`;
+            
+            // Update escalation detection
+            const escalationStatus = items[1].querySelector('.detection-status');
+            escalationStatus.textContent = detections.escalation_detected.is_escalation ? 'Detected' : 'Not Detected';
+            escalationStatus.className = `detection-status ${detections.escalation_detected.is_escalation ? 'detected' : 'not-detected'}`;
+            
+            // Update crisis detection
+            const crisisStatus = items[2].querySelector('.detection-status');
+            crisisStatus.textContent = detections.crisis_detected.is_crisis ? 'Detected' : 'Not Detected';
+            crisisStatus.className = `detection-status ${detections.crisis_detected.is_crisis ? 'detected' : 'not-detected'}`;
+            
+            // Update content filter
+            const contentStatus = items[3].querySelector('.detection-status');
+            contentStatus.textContent = detections.content_filtered.is_filtered ? 'Filtered' : 'Not Filtered';
+            contentStatus.className = `detection-status ${detections.content_filtered.is_filtered ? 'detected' : 'not-detected'}`;
+        }
+        
+        function resetConversation() {
+            fetch('/reset_conversation', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(() => {
+                // Clear chat messages
+                const chatMessages = document.getElementById('chatMessages');
+                chatMessages.innerHTML = '<div class="message system-message">Conversation reset. Welcome back!</div>';
+                
+                // Reset detection results
+                const results = document.getElementById('detectionResults');
+                const statuses = results.querySelectorAll('.detection-status');
+                statuses.forEach((status, index) => {
+                    status.textContent = index === 3 ? 'Not Filtered' : 'Not Detected';
+                    status.className = 'detection-status not-detected';
+                });
+            });
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>
